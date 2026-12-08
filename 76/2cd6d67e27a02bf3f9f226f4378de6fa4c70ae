@@ -1,0 +1,21 @@
+docs/TRANSFER.md
+  s_e7d1e7b3d34b03::t_2054f3ba2bd4c7 1-217
+docs/RELEASE-NOTES.md
+  s_e7d1e7b3d34b03::t_9797d369c2946b 1-61,63-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "762cd6d67e27a02bf3f9f226f4378de6fa4c70ae",
+  "prompts": {},
+  "sessions": {
+    "s_e7d1e7b3d34b03": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bf0968e7-8e14-445d-ba48-b39a5fd65a51",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Brandon Guerrero <brandon@orchidautomation.com>"
+    }
+  }
+}
