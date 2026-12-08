@@ -77,14 +77,16 @@ the app, not by Friends of Literacy. Fill in the "Owner today" column at the han
 
 | Service | What it does for the app | Owner today | Plan / billing |
 | --- | --- | --- | --- |
-| **GitHub** (repository `friends-of-literacy-tracker`) | Keeps the app's code and its history. | A volunteer's personal account | _to confirm_ |
-| **Neon** (project **FoL**) | The database (all families, books, surveys), staff sign-in (Neon Auth), and the app's server (Neon Functions). Also the AI that sorts books by genre and reading level, when it has credits. | _to confirm_ | _to confirm_ |
-| **Vercel** | Hosts the staff website people open in the browser. | _to confirm_ | _to confirm_ |
+| **GitHub** (repository `friends-of-literacy-tracker`) | Keeps the app's code and its history. | Orchid Automation (`orchid-automation/friends-of-literacy-tracker`, private) | Free |
+| **Neon** (project **FoL**) | The database (all families, books, surveys), staff sign-in (Neon Auth), and the app's server (Neon Functions). Also the AI that sorts books by genre and reading level, when it has credits. | Friends of Literacy (Neon organization "Kristin") | Free |
+| **Vercel** | Hosts the staff website people open in the browser (https://fol-staff-demo.vercel.app). | Brandon's personal Vercel account (project `fol-staff-demo`) | Hobby |
 | **Google Cloud** (OAuth client) | Needed only for "Sign in with Google". **Turned off** until Friends of Literacy has its own. | None yet | — |
 | **Email sender** | Sends the sign-in codes. Today it's Neon Auth's built-in sender (emails come from Neon, not from Friends of Literacy). A custom sender with your own address is still to do. | Part of Neon | — |
 | **Google Books API key** (optional) | Faster book look-ups. Without it the app uses Open Library and still works. | None set | — |
 
 ## Moving the accounts to Friends of Literacy
+
+The full step-by-step plan, with today's details, is in [TRANSFER.md](TRANSFER.md). The short version:
 
 Work through this with the person handing over. Do it on a computer, not a phone. The order
 matters: set up Friends of Literacy's own login first, then move each service.
