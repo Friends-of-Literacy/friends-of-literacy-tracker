@@ -126,6 +126,8 @@ If staff have since used demo families or locations, the reset stops and lists w
 | `scripts/` | Seed, demo data, staff, end-to-end test |
 | `docs/architecture/` | System overview for stakeholders: `architecture.pdf` to share, `architecture.html` to edit |
 | `docs/HANDOFF.md` | For Friends of Literacy staff and admin: staff accounts, what to do when something breaks, the accounts behind the app and moving them to the organization |
+| `docs/TRANSFER.md` | Step-by-step plan for moving GitHub, Neon and Vercel to Friends of Literacy, and how to redeploy |
+| `docs/RELEASE-NOTES.md` | What changed in each update, written for staff |
 | `docs/user-journeys.md` | How families and staff move through the app, and what's still open |
 
 ## Commands
