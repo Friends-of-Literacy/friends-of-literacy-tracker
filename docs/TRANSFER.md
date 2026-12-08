@@ -21,7 +21,8 @@ The app has four parts. Only one of them is already owned by Friends of Literacy
 
 Also in place:
 - **Staff list:** 5 accounts on production. Review them after the transfer (step 6).
-- **Locations:** none yet. Staff can't record a giveaway until an admin adds at least one location.
+- **Locations:** one, the Friends of Literacy office (4630 Holston Drive, code `FOL`). Add the other
+  sites where books are given out (step 6).
 - **"Sign in with Google":** turned off until Friends of Literacy creates its own Google OAuth
   client (step 7). Staff sign in with email and password.
 - **Time zone:** `ORG_TIMEZONE` is `America/New_York`, so reports count days in Knoxville time.
@@ -145,8 +146,8 @@ If you'd like staff to open something like `app.friendsofliteracy.org`:
 - [ ] Sign in as an admin. Open **Admin → 👥 Staff accounts** and review the 5 accounts. Remove
       access for anyone who shouldn't have it (hackathon volunteers, test accounts).
 - [ ] Make sure at least two people are **Admin**.
-- [ ] Add the locations you use in **Admin → 📍 Locations** (library branch, schools,
-      events/pop-ups). Staff can't record a giveaway without one.
+- [ ] Add the other sites where books are given out in **Admin → 📍 Locations** (library
+      branches, schools, events/pop-ups). The office is already there.
 
 ## Step 7: "Sign in with Google" (optional, later)
 

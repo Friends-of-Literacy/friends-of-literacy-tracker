@@ -56,10 +56,11 @@ There's a new plain-language guide that covers adding and removing staff, passwo
 do when something goes wrong, and fixing a family's record. Ask your admin for a copy, or see
 `docs/HANDOFF.md` in the app's code.
 
-### Before your first event: add your locations
+### Your office is set up as a location
 
-The app has no locations yet. An admin needs to add at least one (a library branch, a school, or
-an event/pop-up) in the **📍 Locations** section of the **Admin** tab before staff can record a book giveaway.
+Your Holston Drive office is already in the app, so staff can record book giveaways there. An
+admin can add your other sites (library branches, schools, events/pop-ups) in the
+**📍 Locations** section of the **Admin** tab.
 
 ### Questions or something not working?
 
