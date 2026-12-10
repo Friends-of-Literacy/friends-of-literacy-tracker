@@ -33,7 +33,13 @@ export function App() {
     let user = known;
     if (!user) {
       try {
-        const { data } = await authClient.getSession({ query: { disableCookieCache: true } });
+        // X-Force-Fetch skips the auth SDK's in-memory session copy. That copy is filled on page load and
+        // isn't updated when an email code is accepted, so without this a just-verified person still
+        // looks unverified for up to a minute: the app shows the code screen again and sends a new code.
+        const { data } = await authClient.getSession({
+          query: { disableCookieCache: true },
+          fetchOptions: { headers: { "X-Force-Fetch": "true" } },
+        });
         user = (data?.user as SessionUser | undefined) ?? undefined;
       } catch {
         user = undefined;
