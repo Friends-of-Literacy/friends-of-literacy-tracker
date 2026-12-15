@@ -77,42 +77,91 @@ export async function googleBooks(isbn: string, apiKey?: string): Promise<{ book
   };
 }
 
-export async function openLibrary(isbn: string): Promise<{ book: Partial; raw: unknown } | null> {
-  const data = await getJson(
-    `https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`,
-  );
-  const d = data?.[`ISBN:${isbn}`];
-  if (!d?.title) return null;
+const olSubjects = (names: string[]) =>
+  names
+    // Drop machine tags such as "nyt:trade-fiction-paperback=2021-11-07".
+    .filter((name) => !/[:=]/.test(name))
+    .slice(0, 15);
 
-  // jscmd=data has no description; the work record usually does.
-  let description: string | null = null;
-  const edition = await attempt("openlibrary edition", () => getJson(`https://openlibrary.org/isbn/${isbn}.json`));
+const olDescription = (d: unknown): string | null =>
+  typeof d === "string" ? d : ((d as { value?: string } | undefined)?.value ?? null);
+
+/**
+ * Open Library, from three records: the books API (title, authors, subjects, cover), the edition
+ * (languages, pages) and its work (description, subjects). When the books API has nothing, the
+ * edition alone or the search index can still know the ISBN.
+ */
+export async function openLibrary(isbn: string): Promise<{ book: Partial; raw: unknown } | null> {
+  const [data, edition] = await Promise.all([
+    attempt("openlibrary books", () =>
+      getJson(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`),
+    ),
+    attempt("openlibrary edition", () => getJson(`https://openlibrary.org/isbn/${isbn}.json`)),
+  ]);
+  const d = data?.[`ISBN:${isbn}`];
   const workKey: string | undefined = edition?.works?.[0]?.key;
-  if (workKey) {
-    const work = await attempt("openlibrary work", () => getJson(`https://openlibrary.org${workKey}.json`));
-    const desc = work?.description;
-    description = typeof desc === "string" ? desc : (desc?.value ?? null);
+  const work = workKey ? await attempt("openlibrary work", () => getJson(`https://openlibrary.org${workKey}.json`)) : null;
+
+  const title: string | undefined = d?.title ?? edition?.title ?? work?.title;
+  if (!title) return openLibrarySearch(isbn);
+
+  let authors: string[] = (d?.authors ?? []).map((a: { name: string }) => a.name);
+  if (authors.length === 0) {
+    const keys: string[] = (edition?.authors ?? work?.authors?.map((a: { author: unknown }) => a.author) ?? [])
+      .map((a: { key?: string }) => a?.key)
+      .filter(Boolean)
+      .slice(0, 3);
+    const found = await Promise.all(keys.map((k) => attempt("openlibrary author", () => getJson(`https://openlibrary.org${k}.json`))));
+    authors = found.map((a) => a?.name).filter(Boolean);
   }
+  const coverId: number | undefined = edition?.covers?.find((c: number) => c > 0);
+  const subjects = olSubjects([
+    ...(d?.subjects ?? []).map((s: { name: string }) => s.name),
+    ...(work?.subjects ?? []),
+  ]);
 
   return {
-    raw: d,
+    raw: { books: d ?? null, edition: edition ?? null },
     book: {
       isbn,
-      title: d.title,
-      subtitle: d.subtitle ?? null,
-      authors: (d.authors ?? []).map((a: { name: string }) => a.name),
-      publisher: d.publishers?.[0]?.name ?? null,
-      publishedDate: d.publish_date ?? null,
-      pageCount: d.number_of_pages ?? null,
-      description,
-      coverUrl: d.cover?.large ?? d.cover?.medium ?? null,
+      title,
+      subtitle: d?.subtitle ?? edition?.subtitle ?? null,
+      authors,
+      publisher: d?.publishers?.[0]?.name ?? edition?.publishers?.[0] ?? null,
+      publishedDate: d?.publish_date ?? edition?.publish_date ?? null,
+      pageCount: d?.number_of_pages ?? edition?.number_of_pages ?? null,
+      description: olDescription(work?.description) ?? olDescription(edition?.description),
+      coverUrl: d?.cover?.large ?? d?.cover?.medium ?? (coverId ? `https://covers.openlibrary.org/b/id/${coverId}-L.jpg` : null),
       languageCode:
         (edition?.languages ?? []).map((l: { key: string }) => l.key.replace("/languages/", "")).join(",") || null,
-      sourceCategories: (d.subjects ?? [])
-        .map((s: { name: string }) => s.name)
-        // Drop machine tags such as "nyt:trade-fiction-paperback=2021-11-07".
-        .filter((name: string) => !/[:=]/.test(name))
-        .slice(0, 15),
+      sourceCategories: [...new Set(subjects)],
+    },
+  };
+}
+
+/** Open Library's search index, the last resort: it sometimes knows an ISBN the record APIs don't. */
+export async function openLibrarySearch(isbn: string): Promise<{ book: Partial; raw: unknown } | null> {
+  const fields = "title,subtitle,author_name,publisher,first_publish_year,number_of_pages_median,subject,cover_i,language";
+  const data = await attempt("openlibrary search", () =>
+    getJson(`https://openlibrary.org/search.json?isbn=${isbn}&fields=${fields}&limit=1`),
+  );
+  const doc = data?.docs?.[0];
+  if (!doc?.title) return null;
+  return {
+    raw: { search: doc },
+    book: {
+      isbn,
+      title: doc.title,
+      subtitle: doc.subtitle ?? null,
+      authors: doc.author_name ?? [],
+      publisher: doc.publisher?.[0] ?? null,
+      publishedDate: doc.first_publish_year ? String(doc.first_publish_year) : null,
+      pageCount: doc.number_of_pages_median ?? null,
+      description: null,
+      coverUrl: doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg` : null,
+      // Search lists every language of the work, not this edition's, so it is not used.
+      languageCode: null,
+      sourceCategories: olSubjects(doc.subject ?? []),
     },
   };
 }
@@ -125,7 +174,10 @@ function hasGaps(b: Partial): boolean {
 
 /** Google Books first. Open Library fills gaps, or answers alone when Google has nothing. */
 export async function lookupBook(isbn: string, googleApiKey?: string): Promise<BookInfo | null> {
-  const google = await attempt("google books", () => googleBooks(isbn, googleApiKey));
+  const google = await attempt(
+    googleApiKey ? "google books" : "google books (no GOOGLE_BOOKS_API_KEY; Google rate-limits keyless requests)",
+    () => googleBooks(isbn, googleApiKey),
+  );
   if (google && !hasGaps(google.book)) {
     return { ...google.book, source: "google", raw: { google: google.raw } };
   }

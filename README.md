@@ -15,11 +15,11 @@ repo root for reference. The app lives in `src/` (API) and `web/` (staff UI).
   replaced; the old number still finds the family.
 - **Finding families**: card number (typed or scanned), email, phone in any format, or a
   typo-tolerant name search (guardian or child name).
-- **Books**: scan an ISBN; the book is looked up (Google Books, Open Library) and classified once per
-  ISBN three ways: genre, **reading level** (Board Book, Picture Book, Early Reader, Chapter Book,
-  YA, Adult) and **language** (English, Spanish, Bilingual, Other). Each answer keeps its source and
-  confidence (OpenAI Decisions API, then Neon AI Gateway, then keyword rules; language also from
-  the book's metadata). Books the services don't know can be added by hand.
+- **Books**: scan an ISBN; the book is looked up (Google Books, then Open Library's books API,
+  edition and work records, then its search index) and classified once per ISBN three ways: genre,
+  **reading level** (Board Book, Picture Book, Early Reader, Chapter Book, YA, Adult) and
+  **language** (English, Spanish, Bilingual, Other). Each answer keeps its source (Neon AI Gateway,
+  then keyword rules; language also from the book's metadata). Books the services don't know can be added by hand.
   Stock is tracked per **location** and **condition (new/used)**.
 - **Giveaways**: scan the card, scan the books. Stock can't go below zero, even with two staff
   at once. Scanning a book shows when, where and to which card each copy was given.
@@ -138,10 +138,11 @@ If staff have since used demo families or locations, the reset stops and lists w
 | `npm run seed:demo [-- --reset]` | Demo data on dev (see [Demo data](#demo-data)) |
 | `npm run staff:add -- email [--admin]` | Allow someone to use the app |
 | `npm run deploy` | Deploy the API to the linked branch (dev) |
-| `npm run deploy:production` | Deploy the API to production, with settings from `.env.neon-production` (`neon env pull --branch production --file .env.neon-production`, plus `ALLOWED_ORIGINS`) |
+| `npm run deploy:production` | Deploy the API to production by hand, with settings from `.env.neon-production` (`neon env pull --branch production --file .env.neon-production`, plus `ALLOWED_ORIGINS`). Normally GitHub does this: `.github/workflows/deploy-api.yml` tests every PR and deploys when `main` changes (settings in [docs/HANDOFF.md](docs/HANDOFF.md)) |
 | `npm test` | Unit tests. Database tests run too when `TEST_DATABASE_URL` points at a **local** Postgres (they create and drop `fol_test_*` databases; anything but localhost is refused), e.g. `TEST_DATABASE_URL=postgres://postgres@localhost:5432/postgres npm test` |
 | `npm run test:e2e` | End-to-end test against the deployed API (refuses to run on production) |
 | `npm run test:smoke` | Production-safe smoke test (needs `neon env pull --branch production --file .env.neon-production`) |
+| `npm run lookup:check -- <isbn…>` | Look ISBNs up against the live book services and show what came back (`--file` for a list); set `GOOGLE_BOOKS_API_KEY` to include Google |
 | `npm run dev` | Staff UI on http://localhost:5173 against the deployed API |
 | `npm run build` / `npm start` | Build / serve the staff UI (deploying: see [Deploying the staff UI](#deploying-the-staff-ui-vercel)) |
 
