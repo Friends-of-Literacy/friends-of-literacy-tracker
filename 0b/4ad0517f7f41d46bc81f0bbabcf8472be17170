@@ -1,0 +1,21 @@
+test/lookup.test.ts
+  s_36443582e46b74::t_505c4ffd036aa1 1-92
+.github/workflows/deploy-api.yml
+  s_36443582e46b74::t_ab54b07bb16997 1-64,71-72,76-77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "0b4ad0517f7f41d46bc81f0bbabcf8472be17170",
+  "prompts": {},
+  "sessions": {
+    "s_36443582e46b74": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dc68e9ae-4ccc-4291-992b-34d199805440",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Brandon Guerrero <brandon@orchidautomation.com>"
+    }
+  }
+}
