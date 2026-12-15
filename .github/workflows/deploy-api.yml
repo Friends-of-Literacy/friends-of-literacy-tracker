@@ -1,0 +1,77 @@
+# Test every pull request; deploy the API (Neon Function) to production when main changes.
+# The staff website deploys itself: Vercel watches this repository.
+#
+# Set these once in GitHub → Settings → Secrets and variables → Actions:
+#   Secrets:   NEON_API_KEY          a Neon API key from the organization that owns the FoL project
+#              GOOGLE_BOOKS_API_KEY  optional; faster, fuller book look-ups
+#   Variables: NEON_PROJECT_ID       lucky-surf-44422100
+#              ALLOWED_ORIGINS       the website's address(es), comma-separated, e.g. https://fol.example.org
+#              ORG_TIMEZONE          optional; default America/New_York
+name: API
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: api-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx tsc -p .
+      - run: npm test
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Check settings
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+          ALLOWED_ORIGINS: ${{ vars.ALLOWED_ORIGINS }}
+        run: |
+          missing=""
+          [ -n "$NEON_API_KEY" ] || missing="$missing NEON_API_KEY(secret)"
+          [ -n "$NEON_PROJECT_ID" ] || missing="$missing NEON_PROJECT_ID(variable)"
+          [ -n "$ALLOWED_ORIGINS" ] || missing="$missing ALLOWED_ORIGINS(variable)"
+          if [ -n "$missing" ]; then echo "::error::Set these in Settings → Secrets and variables → Actions:$missing"; exit 1; fi
+      - name: Deploy the API to production
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          ALLOWED_ORIGINS: ${{ vars.ALLOWED_ORIGINS }}
+          ORG_TIMEZONE: ${{ vars.ORG_TIMEZONE }}
+          GATEWAY_MODELS: ${{ vars.GATEWAY_MODELS }}
+          GOOGLE_BOOKS_API_KEY: ${{ secrets.GOOGLE_BOOKS_API_KEY }}
+        run: |
+          # GitHub passes an unset variable as "", which would replace neon.ts's defaults with "".
+          for v in ORG_TIMEZONE GATEWAY_MODELS GOOGLE_BOOKS_API_KEY; do [ -n "${!v}" ] || unset "$v"; done
+          npx --yes neon@9.18.0 deploy \
+            --project-id "${{ vars.NEON_PROJECT_ID }}" --branch production --api-key "$NEON_API_KEY" \
+            --no-env-pull --update-existing --allow-protected --no-analytics
+      - name: Check the API answers
+        run: |
+          base=$(npx --yes neon@9.18.0 functions get api --project-id "${{ vars.NEON_PROJECT_ID }}" --branch production \
+            --api-key "$NEON_API_KEY" --output json --no-analytics | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(JSON.parse(s).invocation_url))')
+          curl -fsS "${base%/}/health"
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}

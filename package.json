@@ -16,6 +16,7 @@
     "seed:demo": "node --env-file=.env.local --import tsx scripts/seed-demo.ts",
     "staff:add": "node --env-file=.env.local --import tsx scripts/staff.ts",
     "test:smoke": "node --env-file=.env.neon-production --import tsx scripts/smoke.ts",
+    "lookup:check": "node --import tsx scripts/lookup-check.ts",
     "deploy:production": "neon deploy --branch production --env .env.neon-production --no-env-pull"
   },
   "dependencies": {

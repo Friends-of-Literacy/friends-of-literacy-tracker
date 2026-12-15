@@ -73,16 +73,65 @@ On the family's page each adult and child has **Edit** and **Remove**.
 
 The app runs on a few online services. Each one has an account that someone has to own. Today
 these were set up during the November 2026 hackathon, so most are owned by the volunteers who built
-the app, not by Friends of Literacy. Fill in the "Owner today" column at the handoff.
+the app, not by Friends of Literacy. This is where things stood on December 15, 2026.
 
 | Service | What it does for the app | Owner today | Plan / billing |
 | --- | --- | --- | --- |
-| **GitHub** (repository `friends-of-literacy-tracker`) | Keeps the app's code and its history. | A volunteer's personal account | _to confirm_ |
-| **Neon** (project **FoL**) | The database (all families, books, surveys), staff sign-in (Neon Auth), and the app's server (Neon Functions). Also the AI that sorts books by genre and reading level, when it has credits. | _to confirm_ | _to confirm_ |
-| **Vercel** | Hosts the staff website people open in the browser. | _to confirm_ | _to confirm_ |
+| **GitHub** (repository `friends-of-literacy-tracker`) | Keeps the app's code and its history, and deploys the server when the code changes. | Orchid Automation (Brandon) | Free |
+| **Neon** (project **FoL**) | The database (all families, books, surveys), staff sign-in (Neon Auth), and the app's server (Neon Functions). Also the AI that sorts books by genre, reading level and language (Neon AI Gateway, paid from Neon credits). | **Friends of Literacy** (kristin@friendsofliteracy.org) | Free plan. The database can be restored to any point in the last 6 hours only. Without AI credits, books are sorted by simple keyword rules instead. |
+| **Vercel** | Hosts the staff website people open in the browser. | Orchid Automation (Brandon) | Free (Hobby) |
 | **Google Cloud** (OAuth client) | Needed only for "Sign in with Google". **Turned off** until Friends of Literacy has its own. | None yet | — |
 | **Email sender** | Sends the sign-in codes. Today it's Neon Auth's built-in sender (emails come from Neon, not from Friends of Literacy). A custom sender with your own address is still to do. | Part of Neon | — |
-| **Google Books API key** (optional) | Faster book look-ups. Without it the app uses Open Library and still works. | None set | — |
+| **Google Books API key** | Book look-ups. Without a key Google refuses almost every request (in a December 2026 test it refused 79 of 79), so only Open Library answers, with thinner details. | None set: Friends of Literacy to create one (below) | Free (1,000 look-ups a day) |
+
+## How it should look after the handoff
+
+Friends of Literacy owns every account. The maintainer (today, Brandon) can still fix things, but
+only through GitHub, where every change is visible and their access can be removed at any time:
+
+- **GitHub**: the repository lives in Friends of Literacy's GitHub organization. The maintainer is
+  added as a collaborator with **Write** access, not as an owner.
+- **Vercel**: the website project lives in Friends of Literacy's Vercel account and is connected to
+  that GitHub repository. Every change merged to `main` publishes the website by itself, so the
+  maintainer doesn't need a Vercel login. (Vercel's free plan allows one person per account; this
+  setup works with that. Vercel's free plan is for non-commercial use; check it suits you.)
+- **Neon**: already Friends of Literacy's. The server (API) is deployed by GitHub too: the
+  workflow in `.github/workflows/deploy-api.yml` tests each change and deploys it when `main`
+  changes. The maintainer keeps a **Member** seat in the Neon organization only for emergencies
+  (for example restoring the database).
+- **Nothing runs from anyone's laptop.** If the maintainer leaves, Friends of Literacy removes
+  them from GitHub and Neon and keeps everything.
+
+### Settings GitHub needs (once)
+
+In the repository: **Settings → Secrets and variables → Actions**.
+
+| Kind | Name | Value |
+| --- | --- | --- |
+| Secret | `NEON_API_KEY` | Neon → organization **Settings → API keys → Create** (an organization key) |
+| Secret | `GOOGLE_BOOKS_API_KEY` | The Google Books key (below) |
+| Variable | `NEON_PROJECT_ID` | `lucky-surf-44422100` |
+| Variable | `ALLOWED_ORIGINS` | The website's address, e.g. `https://fol-staff.vercel.app` (comma-separated if more than one) |
+| Variable | `ORG_TIMEZONE` | Optional. `America/New_York` is the default. |
+
+The website (Vercel) needs two settings, both public addresses, not secrets: `VITE_API_URL`
+(`https://br-broad-poetry-be2vnpeh-api.compute.c-9.us-east-2.aws.neon.tech`) and
+`NEON_AUTH_BASE_URL` (Neon → FoL → Auth → the Auth URL).
+
+### Google Books API key (about 10 minutes)
+
+1. Sign in to <https://console.cloud.google.com> with the shared Friends of Literacy account.
+2. Create a project (top bar → project picker → **New project**), named for example
+   `friends-of-literacy-books`. No billing account is needed.
+3. **APIs & Services → Library**, search **Books API**, open it and click **Enable**.
+4. **APIs & Services → Credentials → Create credentials → API key**. Copy the key.
+5. Click the new key → **API restrictions → Restrict key → Books API** → **Save**. (Leave
+   application restrictions on "None": the app's server calls Google, not a browser.)
+6. Send the key to the maintainer through your password manager, or add it yourself as the
+   `GOOGLE_BOOKS_API_KEY` secret in GitHub (above). Don't email it in plain text.
+
+To check look-ups after the key is set: `npm run lookup:check -- 9780399226908` with
+`GOOGLE_BOOKS_API_KEY` in the environment shows which service answered and what came back.
 
 ## Moving the accounts to Friends of Literacy
 
@@ -99,7 +148,8 @@ matters: set up Friends of Literacy's own login first, then move each service.
 - [ ] Create a free GitHub organization for Friends of Literacy with the shared email.
 - [ ] Ask the current owner to **transfer** the repository to it (Settings → Transfer). The code's
       history comes with it.
-- [ ] Add the person who maintains the app as a member.
+- [ ] Add the person who maintains the app as a collaborator with **Write** access.
+- [ ] Add the GitHub settings listed above.
 
 **Neon (database, sign-in, server)**
 - [ ] Create a Neon account and organization with the shared email.
@@ -108,11 +158,16 @@ matters: set up Friends of Literacy's own login first, then move each service.
 - [ ] Confirm the plan and billing details are Friends of Literacy's, and check how far back
       Neon can restore the database on that plan.
 - [ ] Check that `ORG_TIMEZONE` is America/New_York (the default).
+- [ ] Create an organization API key for GitHub (`NEON_API_KEY` above).
+- [ ] Keep the maintainer as a **Member** of the organization, not an Admin.
 
 **Vercel (the website)**
 - [ ] Create a Vercel account or team with the shared email.
-- [ ] Ask the current owner to **transfer** the project to it, or re-import it from the new GitHub
-      organization.
+- [ ] Import the repository from Friends of Literacy's GitHub organization (**Add New → Project**),
+      and add the two website settings listed above. This is simpler than a transfer, and it
+      connects the site to GitHub so merges publish it.
+- [ ] Ask the maintainer to switch off the old copy (`fol-staff-demo.vercel.app`) once the new
+      address works.
 - [ ] If you use your own web address (for example `app.` your domain), add it in Vercel, then
       ask the maintainer to add it to the app's allowed addresses (`ALLOWED_ORIGINS`) and to Neon
       Auth's trusted domains. Sign-in only works on trusted addresses.
