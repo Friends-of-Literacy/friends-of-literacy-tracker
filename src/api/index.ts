@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { requireAdmin, requireStaff, type AppEnv } from "./auth.ts";
 import { HttpError } from "./errors.ts";
+import { parseAllowedOrigins } from "./origins.ts";
 import { pool } from "./db.ts";
 import * as admin from "../services/admin.ts";
 import * as bookSvc from "../services/books.ts";
@@ -13,7 +14,7 @@ import * as giveaways from "../services/giveaways.ts";
 import * as reports from "../services/reports.ts";
 import * as surveys from "../services/surveys.ts";
 
-const allowedOrigins = (process.env.ALLOWED_ORIGINS ?? "").split(",").map((o) => o.trim()).filter(Boolean);
+const allowedOrigins = parseAllowedOrigins(process.env.ALLOWED_ORIGINS);
 
 const app = new Hono<AppEnv>();
 

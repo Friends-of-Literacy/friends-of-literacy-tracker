@@ -71,20 +71,20 @@ On the family's page each adult and child has **Edit** and **Remove**.
 
 ## The accounts behind the app
 
-The app runs on a few online services. Each one has an account that someone has to own. Today
-these were set up during the November 2026 hackathon, so most are owned by the volunteers who built
-the app, not by Friends of Literacy. This is where things stood on December 15, 2026.
+The app runs on a few online services. Each one has an account that someone has to own. They were
+set up during the November 2026 hackathon and moved to Friends of Literacy at the handoff meeting on
+December 16, 2026. This is where things stood after that meeting.
 
 | Service | What it does for the app | Owner today | Plan / billing |
 | --- | --- | --- | --- |
-| **GitHub** (repository `friends-of-literacy-tracker`) | Keeps the app's code and its history, and deploys the server when the code changes. | Orchid Automation (Brandon) | Free |
+| **GitHub** ([`Friends-of-Literacy/friends-of-literacy-tracker`](https://github.com/Friends-of-Literacy/friends-of-literacy-tracker)) | Keeps the app's code and its history, and deploys the server when the code changes. | **Friends of Literacy** (organization). Brandon has **Write** access. The repository is public, because Vercel's free plan won't publish a private organization repository; no passwords or family data are in it. | Free |
 | **Neon** (project **FoL**) | The database (all families, books, surveys), staff sign-in (Neon Auth), and the app's server (Neon Functions). Also the AI that sorts books by genre, reading level and language (Neon AI Gateway, paid from Neon credits). | **Friends of Literacy** (kristin@friendsofliteracy.org) | Free plan. The database can be restored to any point in the last 6 hours only. Without AI credits, books are sorted by simple keyword rules instead. |
-| **Vercel** | Hosts the staff website people open in the browser. | Orchid Automation (Brandon) | Free (Hobby) |
+| **Vercel** | Hosts the staff website, <https://friends-of-literacy-tracker.vercel.app>. Publishes itself when `main` changes. | **Friends of Literacy** (Kristin) | Free (Hobby) |
 | **Google Cloud** (OAuth client) | Needed only for "Sign in with Google". **Turned off** until Friends of Literacy has its own. | None yet | — |
 | **Email sender** | Sends the sign-in codes. Today it's Neon Auth's built-in sender (emails come from Neon, not from Friends of Literacy). A custom sender with your own address is still to do. | Part of Neon | — |
-| **Google Books API key** | Book look-ups. Without a key Google refuses almost every request (in a December 2026 test it refused 79 of 79), so only Open Library answers, with thinner details. | None set: Friends of Literacy to create one (below) | Free (1,000 look-ups a day) |
+| **Google Books API key** | Book look-ups. Without a key Google refuses almost every request (in a December 2026 test it refused 79 of 79), so only Open Library answers, with thinner details. | **Friends of Literacy** (Google Cloud). Stored as the `GOOGLE_BOOKS_API_KEY` GitHub secret. | Free (1,000 look-ups a day) |
 
-## How it should look after the handoff
+## How it looks after the handoff
 
 Friends of Literacy owns every account. The maintainer (today, Brandon) can still fix things, but
 only through GitHub, where every change is visible and their access can be removed at any time:
@@ -111,7 +111,7 @@ In the repository: **Settings → Secrets and variables → Actions**.
 | Secret | `NEON_API_KEY` | Neon → organization **Settings → API keys → Create** (an organization key) |
 | Secret | `GOOGLE_BOOKS_API_KEY` | The Google Books key (below) |
 | Variable | `NEON_PROJECT_ID` | `lucky-surf-44422100` |
-| Variable | `ALLOWED_ORIGINS` | The website's address, e.g. `https://fol-staff.vercel.app` (comma-separated if more than one) |
+| Variable | `ALLOWED_ORIGINS` | The website's address, `https://friends-of-literacy-tracker.vercel.app` (comma-separated if more than one). A website address must also be on Neon Auth's trusted domains, or sign-in is refused. |
 | Variable | `ORG_TIMEZONE` | Optional. `America/New_York` is the default. |
 
 The website (Vercel) needs two settings, both public addresses, not secrets: `VITE_API_URL`

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { authClient, emailOtp } from "../auth";
 import { ErrorBox, Notice } from "../ui";
+import { isOriginRefused, ORIGIN_REFUSED, unreachableText } from "../authErrors";
 
 export type SessionUser = { id: string; email: string; name: string; emailVerified: boolean };
 
@@ -36,17 +37,19 @@ export function SignIn({ onSignedIn }: { onSignedIn: (u: SessionUser) => void })
       if (result.error) {
         const msg = result.error.message ?? "";
         setError(
-          /invalid (email or )?password|credentials/i.test(msg)
-            ? "That email and password don't match. Check them and try again."
-            : /already exists|already registered/i.test(msg)
-              ? "There's already an account with this email. Sign in instead."
-              : msg || "Sign-in didn't work. Try again.",
+          isOriginRefused(result.error)
+            ? ORIGIN_REFUSED
+            : /invalid (email or )?password|credentials/i.test(msg)
+              ? "That email and password don't match. Check them and try again."
+              : /already exists|already registered/i.test(msg)
+                ? "There's already an account with this email. Sign in instead."
+                : msg || "Sign-in didn't work. Try again.",
         );
         return;
       }
       onSignedIn(result.data!.user as SessionUser);
-    } catch {
-      setError("Can't reach the sign-in service. Check the internet connection.");
+    } catch (err) {
+      setError(unreachableText(err));
     } finally {
       setPending(false);
     }
@@ -107,10 +110,10 @@ export function VerifyEmail({ user, onVerified, onSignOut }: { user: SessionUser
     setPending(true);
     try {
       const r = await emailOtp.sendVerificationOtp({ email: user.email, type: "email-verification" });
-      if (r.error) setError(r.error.message ?? "Couldn't send the code. Try again in a minute.");
+      if (r.error) setError(isOriginRefused(r.error) ? ORIGIN_REFUSED : (r.error.message ?? "Couldn't send the code. Try again in a minute."));
       else setSent(true);
-    } catch {
-      setError("Can't reach the sign-in service. Check the internet connection.");
+    } catch (err) {
+      setError(unreachableText(err));
     } finally {
       setPending(false);
     }
@@ -131,12 +134,13 @@ export function VerifyEmail({ user, onVerified, onSignOut }: { user: SessionUser
     try {
       const r = await emailOtp.verifyEmail({ email: user.email, otp: code.trim() });
       if (r.error) {
+        if (isOriginRefused(r.error)) return setError(ORIGIN_REFUSED);
         setError(/invalid|expired/i.test(r.error.message ?? "") ? "That code didn't work. Check it, or send a new one." : (r.error.message ?? "That code didn't work."));
         return;
       }
       onVerified();
-    } catch {
-      setError("Can't reach the sign-in service. Check the internet connection.");
+    } catch (err) {
+      setError(unreachableText(err));
     } finally {
       setPending(false);
     }
